@@ -10,6 +10,7 @@ final class MicrobesSettings {
     static final String MOVEMENT_SPEED = "movement_speed";
     static final String LIFECYCLE_SPEED = "lifecycle_speed";
     static final String BACKGROUND_FOG = "background_fog";
+    static final String POPULATION_CONSERVATION = "population_conservation";
     static final int DEFAULT_MOVEMENT_SPEED = 60;
     static final int DEFAULT_LIFECYCLE_SPEED = 100;
 
@@ -23,11 +24,11 @@ final class MicrobesSettings {
     static void apply(Context context, MicrobeWorld world) {
         SharedPreferences preferences = preferences(context);
         world.setMovementScale(
-                preferences.getInt(MOVEMENT_SPEED, DEFAULT_MOVEMENT_SPEED) / 100f
-        );
+                preferences.getInt(MOVEMENT_SPEED, DEFAULT_MOVEMENT_SPEED) / 100f);
         world.setLifecycleScale(
-                preferences.getInt(LIFECYCLE_SPEED, DEFAULT_LIFECYCLE_SPEED) / 100f
-        );
+                preferences.getInt(LIFECYCLE_SPEED, DEFAULT_LIFECYCLE_SPEED) / 100f);
         world.setDecorationsEnabled(preferences.getBoolean(BACKGROUND_FOG, true));
+        world.setPopulationConservationEnabled(
+                preferences.getBoolean(POPULATION_CONSERVATION, true));
     }
 }

@@ -35,8 +35,7 @@ public final class SettingsActivity extends Activity {
             int topInset;
             int bottomInset;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                android.graphics.Insets systemBars =
-                        insets.getInsets(WindowInsets.Type.systemBars());
+                android.graphics.Insets systemBars = insets.getInsets(WindowInsets.Type.systemBars());
                 topInset = systemBars.top;
                 bottomInset = systemBars.bottom;
             } else {
@@ -47,8 +46,7 @@ public final class SettingsActivity extends Activity {
                     horizontalPadding,
                     verticalPadding + topInset,
                     horizontalPadding,
-                    verticalPadding + bottomInset
-            );
+                    verticalPadding + bottomInset);
             return insets;
         });
 
@@ -64,8 +62,7 @@ public final class SettingsActivity extends Activity {
                 MicrobesSettings.MOVEMENT_SPEED,
                 25,
                 150,
-                MicrobesSettings.DEFAULT_MOVEMENT_SPEED
-        );
+                MicrobesSettings.DEFAULT_MOVEMENT_SPEED);
         addSlider(
                 root,
                 preferences,
@@ -73,35 +70,44 @@ public final class SettingsActivity extends Activity {
                 MicrobesSettings.LIFECYCLE_SPEED,
                 50,
                 200,
-                MicrobesSettings.DEFAULT_LIFECYCLE_SPEED
-        );
+                MicrobesSettings.DEFAULT_LIFECYCLE_SPEED);
 
         Switch backgroundFog = new Switch(this);
         backgroundFog.setText(R.string.background_fog);
         backgroundFog.setTextSize(18f);
         backgroundFog.setChecked(preferences.getBoolean(
                 MicrobesSettings.BACKGROUND_FOG,
-                true
-        ));
-        backgroundFog.setOnCheckedChangeListener((button, enabled) ->
-                preferences.edit()
-                        .putBoolean(MicrobesSettings.BACKGROUND_FOG, enabled)
-                        .apply()
-        );
+                true));
+        backgroundFog.setOnCheckedChangeListener((button, enabled) -> preferences.edit()
+                .putBoolean(MicrobesSettings.BACKGROUND_FOG, enabled)
+                .apply());
         LinearLayout.LayoutParams switchParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-        );
+                LinearLayout.LayoutParams.WRAP_CONTENT);
         switchParams.topMargin = dp(28);
         root.addView(backgroundFog, switchParams);
+
+        Switch populationConservation = new Switch(this);
+        populationConservation.setText(R.string.population_conservation);
+        populationConservation.setTextSize(18f);
+        populationConservation.setChecked(preferences.getBoolean(
+                MicrobesSettings.POPULATION_CONSERVATION,
+                true));
+        populationConservation.setOnCheckedChangeListener((button, enabled) -> preferences.edit()
+                .putBoolean(MicrobesSettings.POPULATION_CONSERVATION, enabled)
+                .apply());
+        LinearLayout.LayoutParams conservationParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        conservationParams.topMargin = dp(16);
+        root.addView(populationConservation, conservationParams);
 
         Button setWallpaper = new Button(this);
         setWallpaper.setText(R.string.set_wallpaper);
         setWallpaper.setOnClickListener(view -> openWallpaperPreview());
         LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-        );
+                LinearLayout.LayoutParams.WRAP_CONTENT);
         buttonParams.topMargin = dp(40);
         root.addView(setWallpaper, buttonParams);
 
@@ -110,8 +116,7 @@ public final class SettingsActivity extends Activity {
         updates.setOnClickListener(view -> openProjectPage());
         LinearLayout.LayoutParams updatesParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-        );
+                LinearLayout.LayoutParams.WRAP_CONTENT);
         updatesParams.topMargin = dp(16);
         root.addView(updates, updatesParams);
 
@@ -119,8 +124,7 @@ public final class SettingsActivity extends Activity {
         scrollView.setFillViewport(true);
         scrollView.addView(root, new ScrollView.LayoutParams(
                 ScrollView.LayoutParams.MATCH_PARENT,
-                ScrollView.LayoutParams.WRAP_CONTENT
-        ));
+                ScrollView.LayoutParams.WRAP_CONTENT));
         setContentView(scrollView);
     }
 
@@ -138,8 +142,7 @@ public final class SettingsActivity extends Activity {
     private void openProjectPage() {
         Intent browserIntent = new Intent(
                 Intent.ACTION_VIEW,
-                Uri.parse(getString(R.string.project_url))
-        );
+                Uri.parse(getString(R.string.project_url)));
         try {
             startActivity(browserIntent);
         } catch (ActivityNotFoundException error) {
@@ -154,14 +157,12 @@ public final class SettingsActivity extends Activity {
             String preferenceKey,
             int minimum,
             int maximum,
-            int defaultValue
-    ) {
+            int defaultValue) {
         TextView label = new TextView(this);
         label.setTextSize(18f);
         LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-        );
+                LinearLayout.LayoutParams.WRAP_CONTENT);
         labelParams.topMargin = dp(32);
         root.addView(label, labelParams);
 
@@ -192,8 +193,7 @@ public final class SettingsActivity extends Activity {
         });
         root.addView(slider, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-        ));
+                LinearLayout.LayoutParams.WRAP_CONTENT));
     }
 
     private void updateLabel(TextView label, int labelResource, int value) {
@@ -202,8 +202,7 @@ public final class SettingsActivity extends Activity {
 
     private void updateSliderDescription(SeekBar slider, int labelResource, int value) {
         slider.setContentDescription(
-                getString(R.string.percentage_setting, getString(labelResource), value)
-        );
+                getString(R.string.percentage_setting, getString(labelResource), value));
     }
 
     private int dp(int value) {

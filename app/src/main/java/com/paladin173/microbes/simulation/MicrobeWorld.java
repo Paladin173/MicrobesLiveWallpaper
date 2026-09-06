@@ -4,10 +4,10 @@ import java.nio.FloatBuffer;
 import java.util.Random;
 
 public final class MicrobeWorld {
-    public static final int MAX_COUNT = 300;
+    public static final int MAX_COUNT = 600;
     public static final int INITIAL_COUNT = 30;
-    public static final int FOOD_CAPACITY = 600;
-    public static final int CORPSE_CAPACITY = 80;
+    public static final int FOOD_CAPACITY = 1200;
+    public static final int CORPSE_CAPACITY = 160;
     public static final int DECORATION_CAPACITY = 60;
 
     private static final int INITIAL_FOOD_COUNT = 50;
@@ -23,12 +23,14 @@ public final class MicrobeWorld {
     private static final float HIGH_ENERGY_LEVEL = 0.75f;
     private static final float BREED_RESET = 0.7f;
     private static final float BREED_THRESHOLD = 1.2f;
+    private static final float STARVATION_SHRINK_THRESHOLD = 0.8f;
+    private static final float LOWEST_POPULATION_BREED_MULTIPLIER = 1.75f;
     private static final float CORPSE_SINK_RATE = 10f / 800f;
     static final float[][] ORIGINAL_TYPES = {
-            {0.83203125f, 0.19531f, 0.14453f, 0.68f},
-            {0.9296875f, 0.6953125f, 0.066406f, 0.68f},
-            {0.05078125f, 0.5976525f, 0.22266f, 0.68f},
-            {0.19921875f, 0.41015625f, 0.90625f, 0.68f}
+            { 0.83203125f, 0.19531f, 0.14453f, 0.68f },
+            { 0.9296875f, 0.6953125f, 0.066406f, 0.68f },
+            { 0.05078125f, 0.5976525f, 0.22266f, 0.68f },
+            { 0.19921875f, 0.41015625f, 0.90625f, 0.68f }
     };
 
     private final Random random;
@@ -53,6 +55,7 @@ public final class MicrobeWorld {
     private float expandedAspect = 1f;
     private long largestViewportArea;
     private boolean decorationsEnabled = true;
+    private boolean populationConservationEnabled = true;
     private int activeCount;
     private int foodCount;
     private int consumedFoodCount;
@@ -109,12 +112,15 @@ public final class MicrobeWorld {
         this.decorationsEnabled = decorationsEnabled;
     }
 
+    public synchronized void setPopulationConservationEnabled(boolean enabled) {
+        populationConservationEnabled = enabled;
+    }
+
     public synchronized void setViewport(int width, int height) {
         int safeWidth = Math.max(1, width);
         int safeHeight = Math.max(1, height);
         long area = (long) safeWidth * safeHeight;
-        float orientationIndependentAspect =
-                (float) Math.min(safeWidth, safeHeight) / Math.max(safeWidth, safeHeight);
+        float orientationIndependentAspect = (float) Math.min(safeWidth, safeHeight) / Math.max(safeWidth, safeHeight);
         boolean coverSized = largestViewportArea > 0L
                 && area < largestViewportArea * 0.8f;
         currentAspect = orientationIndependentAspect;
@@ -225,6 +231,10 @@ public final class MicrobeWorld {
         return decorationsEnabled;
     }
 
+    synchronized boolean isPopulationConservationEnabled() {
+        return populationConservationEnabled;
+    }
+
     synchronized int getActiveTypeMask() {
         int mask = 0;
         for (Microbe microbe : microbes) {
@@ -238,8 +248,7 @@ public final class MicrobeWorld {
     public synchronized int writeMicrobeRenderData(
             FloatBuffer positions,
             FloatBuffer colors,
-            int viewportHeight
-    ) {
+            int viewportHeight) {
         positions.clear();
         colors.clear();
         float sizeScale = viewportHeight / 800f;
@@ -286,8 +295,7 @@ public final class MicrobeWorld {
 
     public synchronized int writeCorpseRenderData(
             FloatBuffer positions,
-            int viewportHeight
-    ) {
+            int viewportHeight) {
         positions.clear();
         float sizeScale = viewportHeight / 800f;
         int rendered = 0;
@@ -301,8 +309,7 @@ public final class MicrobeWorld {
             float sinkProgress = clamp(
                     (corpse.y - corpse.startY) / Math.max(0.001f, 1.15f - corpse.startY),
                     0f,
-                    1f
-            );
+                    1f);
             positions.put(corpse.size * (0.72f - sinkProgress * 0.22f) * sizeScale);
             rendered++;
         }
@@ -438,14 +445,15 @@ public final class MicrobeWorld {
     }
 
     private void integrateMicrobes(float dt, float lifeDt) {
+        int[] typeCounts = populationConservationEnabled ? getActiveTypeCounts() : null;
+        int lowestTypeCount = populationConservationEnabled ? getLowestTypeCount(typeCounts) : 0;
         for (Microbe microbe : microbes) {
             if (!microbe.active) {
                 continue;
             }
             float speed = (float) Math.sqrt(
                     microbe.velocityX * microbe.velocityX
-                            + microbe.velocityY * microbe.velocityY
-            );
+                            + microbe.velocityY * microbe.velocityY);
             float maxSpeed = 0.10f * movementScale;
             if (speed > maxSpeed) {
                 microbe.velocityX *= maxSpeed / speed;
@@ -459,7 +467,11 @@ public final class MicrobeWorld {
             microbe.energy -= 0.0125f * lifeDt;
             if (microbe.energy > HIGH_ENERGY_LEVEL) {
                 microbe.energy -= 0.025f * lifeDt;
-                microbe.breed += 0.02f * lifeDt;
+                float breedMultiplier = populationConservationEnabled
+                        && typeCounts[microbe.type] == lowestTypeCount
+                                ? LOWEST_POPULATION_BREED_MULTIPLIER
+                                : 1f;
+                microbe.breed += 0.02f * lifeDt * breedMultiplier;
             }
         }
     }
@@ -504,6 +516,7 @@ public final class MicrobeWorld {
     }
 
     private void updateLifecycle(float dt) {
+        int[] typeCounts = populationConservationEnabled ? getActiveTypeCounts() : null;
         for (int index = 0; index < MAX_COUNT; index++) {
             Microbe microbe = microbes[index];
             if (!microbe.active) {
@@ -515,10 +528,23 @@ public final class MicrobeWorld {
                     reproduce(microbe, microbes[child]);
                 }
             }
-            if (microbe.energy < 0f) {
+            if (microbe.energy < 0f && growthScale(microbe) > STARVATION_SHRINK_THRESHOLD) {
+                microbe.energy = birthEnergy();
+                microbe.breed = BREED_RESET;
+                microbe.pulseTime = elapsedSeconds;
+            } else if (microbe.energy < 0f) {
+                if (populationConservationEnabled && typeCounts[microbe.type] <= 1) {
+                    microbe.energy = birthEnergy();
+                    microbe.breed = BREED_RESET;
+                    microbe.pulseTime = elapsedSeconds;
+                    continue;
+                }
                 createCorpse(microbe);
                 microbe.active = false;
                 activeCount--;
+                if (populationConservationEnabled) {
+                    typeCounts[microbe.type]--;
+                }
                 deathCount++;
             }
         }
@@ -627,6 +653,24 @@ public final class MicrobeWorld {
         return -1;
     }
 
+    private int[] getActiveTypeCounts() {
+        int[] typeCounts = new int[ORIGINAL_TYPES.length];
+        for (Microbe microbe : microbes) {
+            if (microbe.active) {
+                typeCounts[microbe.type]++;
+            }
+        }
+        return typeCounts;
+    }
+
+    private static int getLowestTypeCount(int[] typeCounts) {
+        int lowest = Integer.MAX_VALUE;
+        for (int count : typeCounts) {
+            lowest = Math.min(lowest, count);
+        }
+        return lowest;
+    }
+
     private static float boundaryForce(float position) {
         if (position < 0.10f) {
             return (0.10f - position) * 0.10f;
@@ -663,8 +707,7 @@ public final class MicrobeWorld {
         float progress = clamp(
                 (microbe.breed - BREED_RESET) / (BREED_THRESHOLD - BREED_RESET),
                 0f,
-                1f
-        );
+                1f);
         return 0.55f + progress * 0.75f;
     }
 

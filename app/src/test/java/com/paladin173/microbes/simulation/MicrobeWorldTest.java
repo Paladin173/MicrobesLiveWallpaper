@@ -21,12 +21,19 @@ public final class MicrobeWorldTest {
     }
 
     @Test
+    public void populationConservationIsEnabledByDefault() {
+        MicrobeWorld world = new MicrobeWorld(123L);
+
+        assertTrue(world.isPopulationConservationEnabled());
+    }
+
+    @Test
     public void decodedTypeTableMatchesOriginalApk() {
         float[][] expected = {
-                {0.83203125f, 0.19531f, 0.14453f, 0.68f},
-                {0.9296875f, 0.6953125f, 0.066406f, 0.68f},
-                {0.05078125f, 0.5976525f, 0.22266f, 0.68f},
-                {0.19921875f, 0.41015625f, 0.90625f, 0.68f}
+                { 0.83203125f, 0.19531f, 0.14453f, 0.68f },
+                { 0.9296875f, 0.6953125f, 0.066406f, 0.68f },
+                { 0.05078125f, 0.5976525f, 0.22266f, 0.68f },
+                { 0.19921875f, 0.41015625f, 0.90625f, 0.68f }
         };
 
         for (int type = 0; type < expected.length; type++) {
@@ -38,8 +45,7 @@ public final class MicrobeWorldTest {
         assertEquals(
                 MicrobeWorld.ORIGINAL_TYPES[0][3],
                 MicrobeWorld.ORIGINAL_TYPES[3][3],
-                0f
-        );
+                0f);
     }
 
     @Test
